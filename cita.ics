@@ -3,10 +3,10 @@ VERSION:2.0
 PRODID:-//Una tarde en el bosque//ES
 CALSCALE:GREGORIAN
 BEGIN:VEVENT
-UID:cita-la-escondida-20261205@una-tarde
-DTSTAMP:20261201T180000Z
-DTSTART;VALUE=DATE:20261205
-DTEND;VALUE=DATE:20261206
+UID:cita-la-escondida-20261206@una-tarde
+DTSTAMP:20261201T220000Z
+DTSTART;VALUE=DATE:20261206
+DTEND;VALUE=DATE:20261207
 SUMMARY:Cita con Andy en La Escondida
 LOCATION:Restaurante La Escondida\, La Marquesa\, Estado de México
 DESCRIPTION:Andy pasa por ti. Hora por confirmar.

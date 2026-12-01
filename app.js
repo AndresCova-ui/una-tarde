@@ -315,8 +315,8 @@
       topic: AVISO.tema,
       title: `${enPrueba ? '[Prueba] ' : ''}Desiree dijo que sí 💖`,
       message: obvio
-        ? 'Eligió «¡Obvio sí!». Cita del sábado 5 en La Escondida; solo falta confirmarle la hora.'
-        : 'Aceptó la cita del sábado 5 en La Escondida. Ahora solo falta confirmarle la hora.',
+        ? 'Eligió «¡Obvio sí!». Cita del domingo 6 en La Escondida; solo falta confirmarle la hora.'
+        : 'Aceptó la cita del domingo 6 en La Escondida. Ahora solo falta confirmarle la hora.',
       tags: obvio ? ['heart', 'tada', 'evergreen_tree'] : ['heart', 'evergreen_tree'],
       priority: 5,
     };
