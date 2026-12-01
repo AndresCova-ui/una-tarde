@@ -66,8 +66,9 @@
       b.type = 'button';
       b.setAttribute('aria-label', `Ver foto ${i + 1}`);
       b.addEventListener('click', () => {
-        parar();
+        pausar();
         mover(i);
+        reanudar();
       });
       puntos.append(b);
     });
@@ -84,11 +85,26 @@
       { root: pista, threshold: 0.6 },
     );
     figuras.forEach((f) => observador.observe(f));
-    // Avanza sola hasta que ella toque las fotos
-    let reloj = setInterval(() => actual === 'lugar' && mover((indice + 1) % figuras.length), 3800);
-    const parar = () => clearInterval(reloj);
-    pista.addEventListener('pointerdown', parar, { once: true });
-    pista.addEventListener('touchstart', parar, { once: true, passive: true });
+    // Avanza sola. Si ella toca las fotos (para deslizarlas o para bajar la página) se pausa
+    // mientras tiene el dedo encima y retoma 5 s después de soltar, desde la foto en la que quedó.
+    let reloj = null;
+    let espera = null;
+    const arrancar = () => {
+      clearInterval(reloj);
+      reloj = setInterval(() => actual === 'lugar' && !document.hidden && mover((indice + 1) % figuras.length), 3800);
+    };
+    function pausar() {
+      clearInterval(reloj);
+      clearTimeout(espera);
+    }
+    function reanudar() {
+      clearTimeout(espera);
+      espera = setTimeout(arrancar, 5000);
+    }
+    pista.addEventListener('pointerdown', pausar);
+    pista.addEventListener('touchstart', pausar, { passive: true });
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((ev) => pista.addEventListener(ev, reanudar, { passive: true }));
+    arrancar();
   }
 
   // ---------- Respuesta ----------

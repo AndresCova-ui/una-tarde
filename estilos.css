@@ -515,11 +515,6 @@ button {
   width: 24px;
   background: var(--papel);
 }
-.credito {
-  margin: -6px 0 0;
-  font-size: 0.75rem;
-  color: rgb(251 243 230 / 0.5);
-}
 
 /* ---------- Plan ---------- */
 .plan {
