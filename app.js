@@ -3,7 +3,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Aviso a Andrés cuando responda: notificación push con ntfy (app gratuita "ntfy", suscrito a este tema)
+  // Aviso a Andy cuando responda: notificación push con ntfy (app gratuita "ntfy", suscrito a este tema)
   const AVISO = { servidor: 'https://ntfy.sh', tema: 'una-tarde-918504ffa9db39d44d' };
   const enPrueba = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.search.includes('prueba');
 
@@ -307,7 +307,7 @@
   async function avisar(respuesta) {
     const estado = $('[data-estado-aviso]');
     if (yaAvisado()) {
-      if (estado) estado.textContent = 'Andrés ya tiene tu respuesta.';
+      if (estado) estado.textContent = 'Andy ya tiene tu respuesta.';
       return;
     }
     const obvio = respuesta === 'obvio';
@@ -324,9 +324,9 @@
       const r = await fetch(AVISO.servidor, { method: 'POST', body: JSON.stringify(cuerpo) });
       if (!r.ok) throw new Error(String(r.status));
       guardar(respuesta);
-      if (estado) estado.textContent = 'Andrés ya tiene tu respuesta.';
+      if (estado) estado.textContent = 'Andy ya tiene tu respuesta.';
     } catch {
-      if (estado) estado.textContent = 'No pude avisarle a Andrés desde aquí; cuéntale tú por mensaje.';
+      if (estado) estado.textContent = 'No pude avisarle a Andy desde aquí; cuéntale tú por mensaje.';
     }
   }
   $$('[data-respuesta]').forEach((b) =>
