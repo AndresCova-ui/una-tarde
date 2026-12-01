@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Una tarde en el bosque//ES
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:cita-la-escondida-20261205@una-tarde
+DTSTAMP:20261201T180000Z
+DTSTART;VALUE=DATE:20261205
+DTEND;VALUE=DATE:20261206
+SUMMARY:Cita con Andrés en La Escondida
+LOCATION:Restaurante La Escondida\, La Marquesa\, Estado de México
+DESCRIPTION:Andrés pasa por ti. Hora por confirmar.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Mañana es la cita en La Escondida
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR
