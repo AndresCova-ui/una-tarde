@@ -53,59 +53,243 @@
     setTimeout(() => ir('carta'), quieto ? 0 : 1700);
   });
 
-  // ---------- Fotos ----------
+  // ---------- Fotos, estilo historias ----------
+  // En la tarjeta avanzan solas con barritas de progreso; con el dedo encima se pausan y al soltar siguen.
+  // Un toque abre la foto completa a pantalla entera, con el mismo comportamiento: tocar a la izquierda
+  // regresa, a la derecha avanza, y deslizar hacia abajo cierra.
+  const DURACION_TARJETA = 4500;
+  const DURACION_VISOR = 5000;
+
+  // Temporizador que se pausa y sigue sin perder lo que ya avanzó
+  function temporizador(duracion, alProgreso, alTerminar) {
+    let acumulado = 0;
+    let desde = 0;
+    let corriendo = false;
+    let id = 0;
+    const cuadro = (t) => {
+      const p = Math.min(1, Math.max(0, (acumulado + t - desde) / duracion));
+      alProgreso(p);
+      if (p < 1) {
+        id = requestAnimationFrame(cuadro);
+        return;
+      }
+      corriendo = false;
+      acumulado = 0;
+      alTerminar();
+    };
+    return {
+      reiniciar() {
+        cancelAnimationFrame(id);
+        corriendo = false;
+        acumulado = 0;
+        alProgreso(0);
+      },
+      seguir() {
+        if (corriendo) return;
+        corriendo = true;
+        desde = performance.now();
+        id = requestAnimationFrame(cuadro);
+      },
+      pausar() {
+        if (!corriendo) return;
+        cancelAnimationFrame(id);
+        acumulado += performance.now() - desde;
+        corriendo = false;
+      },
+    };
+  }
+
+  function crearBarras(contenedor, total) {
+    contenedor.innerHTML = '<i><b></b></i>'.repeat(total);
+    const rellenos = $$('b', contenedor);
+    return (indice, p) => rellenos.forEach((b, j) => (b.style.transform = `scaleX(${j < indice ? 1 : j === indice ? p : 0})`));
+  }
+
+  // Distingue un toque corto, dejar el dedo encima y deslizar (dedo o mouse)
+  function gestos(el, { alBajar, alSoltar, alTocar, alDeslizar }) {
+    let x0 = 0;
+    let y0 = 0;
+    let t0 = 0;
+    let dx = 0;
+    let dy = 0;
+    let movido = false;
+    let conMouse = false;
+    const empezar = (x, y) => {
+      x0 = x;
+      y0 = y;
+      t0 = performance.now();
+      dx = dy = 0;
+      movido = false;
+      alBajar();
+    };
+    const seguirDedo = (x, y) => {
+      dx = x - x0;
+      dy = y - y0;
+      if (Math.hypot(dx, dy) > 10) movido = true;
+    };
+    const terminar = (x) => {
+      if (!movido && performance.now() - t0 < 300) alTocar(x);
+      else if (!(movido && alDeslizar && alDeslizar(dx, dy))) alSoltar();
+    };
+    el.addEventListener('touchstart', (e) => empezar(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    el.addEventListener('touchmove', (e) => seguirDedo(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+    el.addEventListener(
+      'touchend',
+      (e) => {
+        if (!movido && e.cancelable) e.preventDefault(); // sin clic fantasma ni menú de "guardar imagen"
+        terminar(e.changedTouches[0].clientX);
+      },
+      { passive: false },
+    );
+    el.addEventListener('touchcancel', () => alSoltar(), { passive: true });
+    el.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      conMouse = true;
+      empezar(e.clientX, e.clientY);
+    });
+    addEventListener('mousemove', (e) => conMouse && seguirDedo(e.clientX, e.clientY));
+    addEventListener('mouseup', (e) => {
+      if (!conMouse) return;
+      conMouse = false;
+      terminar(e.clientX);
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      alTocar(null);
+    });
+  }
+
+  // Tarjeta
+  const visor = $('[data-visor]');
+  let carrusel = null;
   let fotosListas = false;
   function iniciarFotos() {
     if (fotosListas) return;
     fotosListas = true;
     const pista = $('[data-pista]');
     const figuras = $$('figure', pista);
-    const puntos = $('[data-puntos]');
-    figuras.forEach((f, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('aria-label', `Ver foto ${i + 1}`);
-      b.addEventListener('click', () => {
-        pausar();
-        mover(i);
-        reanudar();
-      });
-      puntos.append(b);
-    });
+    const pintar = crearBarras($('[data-barras]'), figuras.length);
+    let indice = -1;
+    let dedo = false;
     const mover = (i) => pista.scrollTo({ left: figuras[i].offsetLeft - pista.offsetLeft, behavior: quieto ? 'auto' : 'smooth' });
-    let indice = 0;
+    const reloj = temporizador(DURACION_TARJETA, (p) => pintar(indice, p), () => mover((indice + 1) % figuras.length));
+    const seguir = () => actual === 'lugar' && !dedo && !visor.open && reloj.seguir();
     const observador = new IntersectionObserver(
       (entradas) =>
         entradas.forEach((e) => {
-          if (!e.isIntersecting) return;
-          indice = figuras.indexOf(e.target);
+          const nuevo = figuras.indexOf(e.target);
+          if (!e.isIntersecting || nuevo === indice) return;
+          indice = nuevo;
           figuras.forEach((f, j) => f.classList.toggle('activa', j === indice));
-          $$('button', puntos).forEach((b, j) => b.setAttribute('aria-current', String(j === indice)));
+          reloj.reiniciar();
+          seguir();
         }),
       { root: pista, threshold: 0.6 },
     );
-    figuras.forEach((f) => observador.observe(f));
-    // Avanza sola. Si ella toca las fotos (para deslizarlas o para bajar la página) se pausa
-    // mientras tiene el dedo encima y retoma 5 s después de soltar, desde la foto en la que quedó.
-    let reloj = null;
-    let espera = null;
-    const arrancar = () => {
-      clearInterval(reloj);
-      reloj = setInterval(() => actual === 'lugar' && !document.hidden && mover((indice + 1) % figuras.length), 3800);
-    };
-    function pausar() {
-      clearInterval(reloj);
-      clearTimeout(espera);
-    }
-    function reanudar() {
-      clearTimeout(espera);
-      espera = setTimeout(arrancar, 5000);
-    }
-    pista.addEventListener('pointerdown', pausar);
-    pista.addEventListener('touchstart', pausar, { passive: true });
-    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((ev) => pista.addEventListener(ev, reanudar, { passive: true }));
-    arrancar();
+    figuras.forEach((f) => {
+      observador.observe(f);
+      f.tabIndex = 0;
+      f.setAttribute('role', 'button');
+      f.setAttribute('aria-label', `Ver completa: ${$('figcaption', f).textContent}`);
+    });
+    gestos(pista, {
+      alBajar: () => {
+        dedo = true;
+        reloj.pausar();
+      },
+      alSoltar: () => {
+        dedo = false;
+        seguir();
+      },
+      alTocar: () => {
+        dedo = false;
+        abrirVisor(Math.max(0, indice));
+      },
+    });
+    carrusel = { pausar: () => reloj.pausar(), ir: (i) => (i === indice ? seguir() : mover(i)) };
   }
+
+  // Vista completa
+  const visorFoto = $('[data-visor-foto]');
+  const visorFondo = $('[data-visor-fondo]');
+  const visorPie = $('[data-visor-pie]');
+  let fotosVisor = null;
+  let relojVisor = null;
+  let iv = 0;
+  function mostrarEnVisor(i) {
+    iv = i;
+    const f = fotosVisor[i];
+    visorFoto.src = visorFondo.src = f.src;
+    visorFoto.alt = f.alt;
+    visorPie.textContent = f.pie;
+    if (fotosVisor[i + 1]) new Image().src = fotosVisor[i + 1].src;
+    relojVisor.reiniciar();
+    relojVisor.seguir();
+  }
+  const siguienteEnVisor = () => (iv < fotosVisor.length - 1 ? mostrarEnVisor(iv + 1) : cerrarVisor());
+  const anteriorEnVisor = () => mostrarEnVisor(Math.max(0, iv - 1));
+  function abrirVisor(i) {
+    if (!fotosVisor) {
+      fotosVisor = $$('[data-pista] figure').map((f) => ({ src: $('img', f).getAttribute('src'), alt: $('img', f).alt, pie: $('figcaption', f).textContent }));
+      const pintar = crearBarras($('[data-visor-barras]'), fotosVisor.length);
+      relojVisor = temporizador(DURACION_VISOR, (p) => pintar(iv, p), siguienteEnVisor);
+    }
+    carrusel?.pausar();
+    document.documentElement.classList.add('visor-abierto');
+    if (visor.showModal) visor.showModal();
+    else visor.setAttribute('open', '');
+    mostrarEnVisor(i);
+  }
+  function cerrarVisor() {
+    relojVisor.pausar();
+    visor.classList.remove('visor--pausa');
+    if (visor.close) visor.close();
+    else {
+      visor.removeAttribute('open');
+      visor.dispatchEvent(new Event('close'));
+    }
+  }
+  // Al cerrar (botón, gesto o tecla Esc) la tarjeta sigue desde la foto que estaba viendo
+  visor.addEventListener('close', () => {
+    relojVisor?.pausar();
+    document.documentElement.classList.remove('visor-abierto');
+    carrusel?.ir(iv);
+  });
+  $('[data-visor-cerrar]').addEventListener('click', cerrarVisor);
+  gestos($('[data-visor-toque]'), {
+    alBajar: () => {
+      relojVisor.pausar();
+      visor.classList.add('visor--pausa');
+    },
+    alSoltar: () => {
+      visor.classList.remove('visor--pausa');
+      relojVisor.seguir();
+    },
+    alTocar: (x) => {
+      visor.classList.remove('visor--pausa');
+      if (x !== null && x < innerWidth * 0.3) anteriorEnVisor();
+      else siguienteEnVisor();
+    },
+    alDeslizar: (dx, dy) => {
+      visor.classList.remove('visor--pausa');
+      if (dy > 80 && dy > Math.abs(dx)) {
+        cerrarVisor();
+        return true;
+      }
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) siguienteEnVisor();
+        else anteriorEnVisor();
+        return true;
+      }
+      return false;
+    },
+  });
+  addEventListener('keydown', (e) => {
+    if (!visor.open) return;
+    if (e.key === 'ArrowRight') siguienteEnVisor();
+    if (e.key === 'ArrowLeft') anteriorEnVisor();
+  });
 
   // ---------- Respuesta ----------
   const yaAvisado = () => {
@@ -131,7 +315,7 @@
       topic: AVISO.tema,
       title: `${enPrueba ? '[Prueba] ' : ''}Desiree dijo que sí 💖`,
       message: obvio
-        ? 'Eligió «¡Obvio sí! Ya quiero que sea sábado». Cita del sábado 5 en La Escondida; solo falta confirmarle la hora.'
+        ? 'Eligió «¡Obvio sí!». Cita del sábado 5 en La Escondida; solo falta confirmarle la hora.'
         : 'Aceptó la cita del sábado 5 en La Escondida. Ahora solo falta confirmarle la hora.',
       tags: obvio ? ['heart', 'tada', 'evergreen_tree'] : ['heart', 'evergreen_tree'],
       priority: 5,
@@ -148,10 +332,7 @@
   $$('[data-respuesta]').forEach((b) =>
     b.addEventListener('click', () => {
       const r = b.dataset.respuesta;
-      if (r === 'obvio') {
-        $('[data-ceja-final]').textContent = 'Dijiste que obvio sí';
-        $('[data-bajada-final]').textContent = 'Yo también ya quiero que sea sábado. Te escribo para confirmarte la hora.';
-      }
+      if (r === 'obvio') $('[data-ceja-final]').textContent = 'Dijiste que obvio sí';
       lluvia();
       ir('si');
       avisar(r);

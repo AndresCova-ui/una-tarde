@@ -64,6 +64,7 @@
         <h1 class="titulo">La <em>Escondida</em></h1>
         <p class="paso__bajada">Un bosque escondido en La Marquesa, a media hora de Santa Fe.</p>
         <div class="fotos" data-fotos>
+          <div class="fotos__barras barras" data-barras aria-hidden="true"></div>
           <div class="fotos__pista" data-pista>
             <figure><img src="fotos/rio-960.webp" srcset="fotos/rio-480.webp 480w, fotos/rio-960.webp 960w" sizes="(min-width: 560px) 440px, 90vw" alt="El restaurante entre árboles, junto al río" /><figcaption>Entre árboles, junto al río</figcaption></figure>
             <figure><img src="fotos/cascada-960.webp" srcset="fotos/cascada-480.webp 480w, fotos/cascada-960.webp 960w" sizes="(min-width: 560px) 440px, 90vw" alt="Una cascada en La Escondida" loading="lazy" /><figcaption>Una cascada para ver caer el agua</figcaption></figure>
@@ -71,8 +72,8 @@
             <figure><img src="fotos/arroyo-960.webp" srcset="fotos/arroyo-480.webp 480w, fotos/arroyo-960.webp 960w" sizes="(min-width: 560px) 440px, 90vw" alt="Un arroyo entre jardines" loading="lazy" /><figcaption>Un arroyo que suena todo el tiempo</figcaption></figure>
             <figure><img src="fotos/jardin-960.webp" srcset="fotos/jardin-480.webp 480w, fotos/jardin-960.webp 960w" sizes="(min-width: 560px) 440px, 90vw" alt="Una mesa en el jardín bajo una sombrilla" loading="lazy" /><figcaption>Jardines para estar sin prisa</figcaption></figure>
           </div>
-          <div class="fotos__puntos" data-puntos></div>
         </div>
+        <p class="fotos__ayuda">Toca una foto para verla completa</p>
         <button type="button" class="boton" data-siguiente>¿Y el plan? <span aria-hidden="true">→</span></button>
       </section>
 
@@ -102,14 +103,14 @@
             <dl class="boleto__datos">
               <div><dt>Hora</dt><dd>Por confirmar</dd></div>
               <div><dt>Transporte</dt><dd>Yo merengues</dd></div>
-              <div><dt>Invita</dt><dd>Andrés</dd></div>
+              <div><dt>Invita</dt><dd>Yop (Andy)</dd></div>
             </dl>
           </div>
         </div>
         <h2 class="pregunta">¿Te vienes conmigo?</h2>
         <div class="respuestas">
           <button type="button" class="boton boton--si" data-respuesta="si">Sí, vamos <span aria-hidden="true">♥</span></button>
-          <button type="button" class="boton boton--obvio" data-respuesta="obvio">¡Obvio sí! Ya quiero que sea sábado</button>
+          <button type="button" class="boton boton--obvio" data-respuesta="obvio">¡Obvio sí!</button>
         </div>
       </section>
 
@@ -133,6 +134,20 @@
 
       <nav class="avance" aria-hidden="true" data-avance><i></i><i></i><i></i><i></i><i></i></nav>
     </main>
+
+    <!-- Vista completa de las fotos, estilo historias -->
+    <dialog class="visor" data-visor aria-label="Fotos de La Escondida">
+      <img class="visor__fondo" data-visor-fondo alt="" aria-hidden="true" />
+      <img class="visor__foto" data-visor-foto alt="" />
+      <div class="visor__toque" data-visor-toque></div>
+      <div class="visor__arriba">
+        <div class="barras" data-visor-barras aria-hidden="true"></div>
+        <button type="button" class="visor__cerrar" data-visor-cerrar aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+        </button>
+      </div>
+      <p class="visor__pie" data-visor-pie></p>
+    </dialog>
 
     <canvas class="confeti" data-confeti aria-hidden="true"></canvas>
     <script src="app.js"></script>

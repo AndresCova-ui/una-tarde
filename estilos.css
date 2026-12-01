@@ -449,7 +449,42 @@ button {
 
 /* ---------- Fotos ---------- */
 .fotos {
+  position: relative;
   width: 100%;
+}
+.fotos__barras {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding: 12px 14px 28px;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(rgb(0 0 0 / 0.38), transparent);
+  pointer-events: none;
+}
+.barras {
+  display: flex;
+  gap: 4px;
+}
+.barras i {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.35);
+  overflow: hidden;
+}
+.barras b {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.fotos__ayuda {
+  margin: -4px 0 0;
+  font-size: 0.82rem;
+  color: rgb(251 243 230 / 0.62);
 }
 .fotos__pista {
   display: flex;
@@ -471,11 +506,22 @@ button {
   aspect-ratio: 4 / 5;
   scroll-snap-align: center;
   background: var(--bosque-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fotos figure:focus-visible {
+  outline: 2px solid var(--oro);
+  outline-offset: -4px;
 }
 .fotos img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
   transform: scale(1.08);
   transition: transform 6s ease-out;
 }
@@ -495,25 +541,112 @@ button {
   font-size: 1.45rem;
   text-align: left;
 }
-.fotos__puntos {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 14px;
+/* ---------- Vista completa (estilo historias) ---------- */
+html.visor-abierto {
+  overflow: hidden;
 }
-.fotos__puntos button {
-  width: 8px;
-  height: 8px;
+.visor {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: rgb(251 243 230 / 0.35);
-  cursor: pointer;
-  transition: width 0.35s var(--suave-curva), background-color 0.35s;
+  overflow: hidden;
+  background: #0b130e;
+  color: #fff;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-.fotos__puntos button[aria-current='true'] {
-  width: 24px;
-  background: var(--papel);
+.visor[open] {
+  animation: visor-entra 0.35s var(--suave-curva);
+}
+@keyframes visor-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.visor::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+.visor__fondo,
+.visor__foto {
+  position: absolute;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+/* La misma foto, desenfocada, rellena los lados: la foto completa queda al centro sin recortes */
+.visor__fondo {
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  object-fit: cover;
+  filter: blur(28px) brightness(0.5) saturate(1.1);
+}
+.visor__foto {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.visor__toque {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+.visor__arriba {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: max(12px, env(safe-area-inset-top)) 6px 30px 12px;
+  background: linear-gradient(rgb(0 0 0 / 0.45), transparent);
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.visor__cerrar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.visor__pie {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 48px 22px max(26px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.5));
+  font-family: var(--script);
+  font-style: italic;
+  font-size: 1.55rem;
+  text-align: left;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+/* Mientras ella deja el dedo encima, se esconde todo para ver la foto limpia */
+.visor--pausa .visor__arriba,
+.visor--pausa .visor__pie {
+  opacity: 0;
 }
 
 /* ---------- Plan ---------- */
@@ -637,9 +770,9 @@ button {
 .boleto__abajo {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 20px;
+  gap: 14px;
   align-items: center;
-  padding: 18px 24px 24px;
+  padding: 18px 18px 22px;
   border-radius: 0 0 18px 18px;
   text-align: left;
 }
@@ -670,6 +803,18 @@ button {
   justify-content: space-between;
   gap: 10px;
   font-size: 0.92rem;
+  white-space: nowrap;
+}
+/* Celulares muy angostos: el dato va debajo de su etiqueta */
+@media (max-width: 359px) {
+  .boleto__datos div {
+    flex-direction: column;
+    gap: 0;
+    font-size: 0.84rem;
+  }
+  .boleto__datos div dd {
+    text-align: left;
+  }
 }
 .boleto__datos dt {
   color: var(--suave);
